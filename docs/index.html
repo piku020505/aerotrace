@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AeroTrace: find a gas leak from station readings</title>
+<meta name="description" content="Gaussian plume model of an industrial gas release, driven by real Indian city weather, plus an inverse solver that works back to the hidden source. Runs in your browser.">
+<meta name="author" content="Pravin Kumar Mahato">
+<style>
+  :root{
+    --bg:#0d1117; --panel:#151b23; --line:#2a3340; --ink:#e6edf3; --mute:#8b98a8;
+    --acc:#ffb347; --ok:#5ad19a; --bad:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--acc)}
+  header{max-width:1180px;margin:0 auto;padding:36px 20px 8px}
+  .kicker{font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--acc);text-transform:uppercase}
+  h1{font-size:34px;line-height:1.15;margin:10px 0 8px;letter-spacing:-.01em}
+  header p{color:var(--mute);max-width:760px;margin:0}
+  main{max-width:1180px;margin:0 auto;padding:16px 20px 40px;display:grid;grid-template-columns:330px 1fr;gap:18px}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 12px}
+  .panel + .panel{margin-top:14px}
+  label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+  label b{color:var(--ink);font-weight:600;float:right;font-family:ui-monospace,Menlo,monospace}
+  select,input[type=number]{width:100%;background:#0d1117;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:inherit}
+  input[type=range]{width:100%;accent-color:var(--acc)}
+  .row{display:flex;gap:8px}.row>*{flex:1}
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tabs button{flex:1;background:#0d1117;border:1px solid var(--line);color:var(--mute);padding:8px;border-radius:8px;font:600 13px/1 inherit;cursor:pointer}
+  .tabs button.on{background:var(--acc);color:#1a1205;border-color:var(--acc)}
+  .btn{width:100%;margin-top:14px;background:var(--acc);color:#1a1205;border:0;border-radius:8px;padding:10px;font-weight:700;cursor:pointer;font-size:14px}
+  .wx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .wx div{background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:8px}
+  .wx small{display:block;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+  .wx span{font:600 16px ui-monospace,Menlo,monospace}
+  .stage{position:relative}
+  canvas{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line);background:#000;cursor:crosshair}
+  .legend{display:flex;align-items:center;gap:10px;margin-top:8px;color:var(--mute);font-size:12px}
+  .legend .bar{flex:1;height:8px;border-radius:4px}
+  .hint{position:absolute;left:12px;top:12px;background:rgba(13,17,23,.8);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--mute)}
+  .result{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+  @media (max-width:700px){.result{grid-template-columns:1fr 1fr}}
+  .result>div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .result small{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+  .result .v{font:700 20px ui-monospace,Menlo,monospace;margin-top:2px}
+  .result .s{font-size:12px;color:var(--mute)}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}
+  th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-family:ui-monospace,Menlo,monospace}
+  th{color:var(--mute);font-weight:500;font-family:inherit}
+  th:first-child,td:first-child{text-align:left}
+  .notes{max-width:1180px;margin:0 auto;padding:0 20px 56px;color:var(--mute);font-size:14px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  @media (max-width:900px){.notes{grid-template-columns:1fr}}
+  .notes h3{color:var(--ink);font-size:15px;margin:0 0 6px}
+  code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;background:#0d1117;border:1px solid var(--line);padding:1px 5px;border-radius:5px}
+  footer{border-top:1px solid var(--line);padding:18px 20px;text-align:center;color:var(--mute);font-size:13px}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">AeroTrace · plume forensics</div>
+  <h1>Something is leaking gas. Where is it, and how much?</h1>
+  <p>A 3D Gaussian plume model driven by real weather from 26 Indian cities, and an inverse solver that works back from a handful of station readings to the hidden source. Everything below runs in your browser using the same equations as the Python app in the repo.</p>
+</header>
+
+<main>
+  <aside>
+    <div class="panel">
+      <h2>Real weather</h2>
+      <div class="row">
+        <div><label for="city">City</label><select id="city"></select></div>
+        <div><label for="date">Date</label><select id="date"></select></div>
+      </div>
+      <div class="wx">
+        <div><small>Wind speed</small><span id="wxU">–</span></div>
+        <div><small>Wind from</small><span id="wxD">–</span></div>
+        <div><small>Temperature</small><span id="wxT">–</span></div>
+        <div><small>Pressure</small><span id="wxP">–</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="tabs">
+        <button id="tabSim" class="on">Simulate</button>
+        <button id="tabInv">Find the source</button>
+      </div>
+      <label>Emission rate Q <b id="qv"></b></label>
+      <input id="q" type="range" min="0.5" max="100" step="0.5" value="15">
+      <label>Stack height H <b id="hv"></b></label>
+      <input id="h" type="range" min="2" max="150" step="1" value="25">
+      <div id="invCtl" class="hide">
+        <label>Monitoring stations <b id="nv"></b></label>
+        <input id="n" type="range" min="3" max="15" step="1" value="6">
+        <label>Measurement noise <b id="noisev"></b></label>
+        <input id="noise" type="range" min="0" max="50" step="1" value="10">
+        <label for="seed">Random seed</label>
+        <input id="seed" type="number" min="0" max="9999" value="42">
+        <button class="btn" id="solve">Hide the source and solve</button>
+      </div>
+      <p style="color:var(--mute);font-size:12px;margin:12px 0 0">Click the map to move the source.</p>
+    </div>
+  </aside>
+
+  <section>
+    <div class="stage">
+      <canvas id="map" width="1400" height="1000" aria-label="Ground-level concentration map"></canvas>
+      <div class="hint" id="hint">Ground level (z = 1.5 m), 8 km × 8 km around the source area</div>
+    </div>
+    <div class="legend"><span>low</span><div class="bar" id="lg"></div><span>high (log scale, g/m³)</span></div>
+    <div id="out"></div>
+  </section>
+</main>
+
+<div class="notes">
+  <div>
+    <h3>The forward model</h3>
+    <p>Steady-state Gaussian plume with ground reflection, Pasquill-Gifford class D dispersion (<code>σy = 0.08x(1+0.0001x)^-0.5</code>, <code>σz = 0.06x(1+0.0015x)^-0.5</code>). Wind speed and direction are the station averages for the chosen city and date, taken from the AQUI dataset in the repo (circular mean for direction).</p>
+  </div>
+  <div>
+    <h3>The inverse solver</h3>
+    <p>Places a known source, scatters stations inside the plume footprint, adds Gaussian noise, then hides the source and fits <code>(x₀, y₀, Q)</code> by Levenberg-Marquardt on log-concentration residuals, seeded upwind of the weighted station centroid. The Python version uses SciPy; this page uses a small hand-written LM with a numerical Jacobian, so results can differ slightly.</p>
+  </div>
+  <div>
+    <h3>Why the stations are synthetic</h3>
+    <p>The AQUI workbook reports every station in a city at the city's centroid coordinates, so the real data can't give three distinct station positions. The weather is real; the sensor network is simulated. The app says so rather than pretending otherwise.</p>
+  </div>
+  <div>
+    <h3>Code</h3>
+    <p>Python, NumPy, SciPy, Streamlit and Plotly. Tests cover the physics and the solver recovering a known source. <a href="https://github.com/piku020505/aerotrace">github.com/piku020505/aerotrace</a></p>
+  </div>
+</div>
+
+<footer>Built by Pravin Kumar Mahato · <a href="https://github.com/piku020505/aerotrace">Source on GitHub</a></footer>
+
+<script>
+(function(){
+  'use strict';
+  var EXT = 4000;                       // half-width of map in metres
+  var state = {mode:'sim', sx:0, sy:-1200, wx:null, inv:null};
+  var W = [], byCity = {};
+
+  // ---------- physics (port of src/physics.py) ----------
+  function sigY(x){ x=Math.max(x,1e-6); return 0.08*x*Math.pow(1+0.0001*x,-0.5); }
+  function sigZ(x){ x=Math.max(x,1e-6); return 0.06*x*Math.pow(1+0.0015*x,-0.5); }
+  function bearing(windDeg){                    // math angle the plume travels toward
+    var travel=((windDeg+180)%360);
+    return ((90-travel)%360+360)%360*Math.PI/180;
+  }
+  function conc(xw,yw,x0,y0,Q,u,windDeg,H,z){
+    z = z==null?1.5:z;
+    var th=bearing(windDeg), dx=xw-x0, dy=yw-y0;
+    var xd = dx*Math.cos(th)+dy*Math.sin(th);
+    if (xd<=0) return 0;
+    var yc = -dx*Math.sin(th)+dy*Math.cos(th);
+    var ue=Math.max(u,0.5), sy=sigY(xd), sz=sigZ(xd);
+    var v = Math.exp(-((z-H)*(z-H))/(2*sz*sz)) + Math.exp(-((z+H)*(z+H))/(2*sz*sz));
+    return Q/(2*Math.PI*ue*sy*sz)*Math.exp(-(yc*yc)/(2*sy*sy))*v;
+  }
+
+  // ---------- seeded RNG ----------
+  function rng(seed){
+    var a=seed>>>0;
+    function r(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }
+    r.normal=function(){ var u=0,v=0; while(!u)u=r(); while(!v)v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+    return r;
+  }
+
+  // ---------- Levenberg-Marquardt on log residuals ----------
+  var FLOOR=1e-15;
+  function resid(p,st,u,wd,H){
+    var Q=Math.max(p[2],1e-9);
+    return st.map(function(s){ return Math.log(conc(s.x,s.y,p[0],p[1],Q,u,wd,H)+FLOOR)-Math.log(s.c+FLOOR); });
+  }
+  function sse(r){ var s=0; for(var i=0;i<r.length;i++) s+=r[i]*r[i]; return s; }
+  function solve3(A,b){ // 3x3 gaussian elimination
+    var M=A.map(function(r,i){return r.concat([b[i]]);});
+    for(var c=0;c<3;c++){
+      var p=c; for(var r=c+1;r<3;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+      var t=M[c]; M[c]=M[p]; M[p]=t;
+      if(Math.abs(M[c][c])<1e-300) return null;
+      for(var r2=c+1;r2<3;r2++){ var f=M[r2][c]/M[c][c]; for(var k=c;k<4;k++) M[r2][k]-=f*M[c][k]; }
+    }
+    var x=[0,0,0];
+    for(var i=2;i>=0;i--){ var s=M[i][3]; for(var j=i+1;j<3;j++) s-=M[i][j]*x[j]; x[i]=s/M[i][i]; }
+    return x;
+  }
+  function lm(p,st,u,wd,H){
+    var lam=1e-3, r=resid(p,st,u,wd,H), cost=sse(r), it=0;
+    for(it=0; it<400; it++){
+      var J=[], h=[Math.max(1,Math.abs(p[0])*1e-4),Math.max(1,Math.abs(p[1])*1e-4),Math.max(1e-4,Math.abs(p[2])*1e-4)];
+      for(var k=0;k<3;k++){ var q=p.slice(); q[k]+=h[k]; var rk=resid(q,st,u,wd,H); J.push(rk.map(function(v,i){return (v-r[i])/h[k];})); }
+      var A=[[0,0,0],[0,0,0],[0,0,0]], g=[0,0,0];
+      for(var a=0;a<3;a++){ for(var b=0;b<3;b++){ var s=0; for(var i=0;i<r.length;i++) s+=J[a][i]*J[b][i]; A[a][b]=s; }
+        var sg=0; for(var i2=0;i2<r.length;i2++) sg+=J[a][i2]*r[i2]; g[a]=-sg; }
+      var improved=false;
+      for(var tries=0; tries<12; tries++){
+        var Ad=A.map(function(row,i){ return row.map(function(v,j){ return i===j? v*(1+lam) + 1e-12 : v; }); });
+        var d=solve3(Ad,g); if(!d){ lam*=10; continue; }
+        var pn=[p[0]+d[0],p[1]+d[1],Math.max(p[2]+d[2],1e-6)];
+        var rn=resid(pn,st,u,wd,H), cn=sse(rn);
+        if(cn<cost){ var dc=cost-cn; p=pn; r=rn; cost=cn; lam=Math.max(lam/10,1e-9); improved=true; if(dc<1e-12*(1+cost)) it=999; break; }
+        lam*=10;
+      }
+      if(!improved) break;
+    }
+    return {p:p, cost:cost, iters:Math.min(it,400)};
+  }
+  function initialGuess(st,wd){
+    var sw=0,cx=0,cy=0; st.forEach(function(s){ var w=Math.max(s.c,1e-9); sw+=w; cx+=w*s.x; cy+=w*s.y; });
+    cx/=sw; cy/=sw;
+    var mx=st.reduce(function(a,s){return a+s.x;},0)/st.length, my=st.reduce(function(a,s){return a+s.y;},0)/st.length;
+    var sdx=Math.sqrt(st.reduce(function(a,s){return a+(s.x-mx)*(s.x-mx);},0)/st.length);
+    var sdy=Math.sqrt(st.reduce(function(a,s){return a+(s.y-my)*(s.y-my);},0)/st.length);
+    var th=wd*Math.PI/180, off=Math.max(200,0.25*Math.hypot(sdx+1,sdy+1)*4);
+    return [cx+Math.sin(th)*off, cy+Math.cos(th)*off];
+  }
+
+  // ---------- colour (turbo approximation) ----------
+  function turbo(t){
+    t=Math.min(1,Math.max(0,t));
+    var r=34.61+t*(1172.33-t*(10793.56-t*(33300.12-t*(38394.49-t*14825.05))));
+    var g=23.31+t*(557.33+t*(1225.33-t*(3574.96-t*(1073.77+t*707.56))));
+    var b=27.2+t*(3211.1-t*(15327.97-t*(27814-t*(22569.18-t*6838.66))));
+    return [Math.max(0,Math.min(255,r))|0,Math.max(0,Math.min(255,g))|0,Math.max(0,Math.min(255,b))|0];
+  }
+  (function(){ var s=[]; for(var i=0;i<=10;i++){ var c=turbo(0.08+0.92*i/10); s.push('rgb('+c+') '+(i*10)+'%'); } document.getElementById('lg').style.background='linear-gradient(90deg,'+s.join(',')+')'; })();
+
+  // ---------- drawing ----------
+  var cv=document.getElementById('map'), ctx=cv.getContext('2d');
+  var CW=cv.width, CH=cv.height, EXTY=EXT*CH/CW;
+  function toPx(x,y){ return [(x+EXT)/(2*EXT)*CW, (EXTY-y)/(2*EXTY)*CH]; }
+  function toW(px,py){ return [px/CW*2*EXT-EXT, EXTY-py/CH*2*EXTY]; }
+  var off=document.createElement('canvas'); var GW=350, GH=Math.round(350*CH/CW); off.width=GW; off.height=GH;
+  var octx=off.getContext('2d');
+
+  function params(){ return {Q:+q.value, H:+h.value, u:state.wx[2], wd:state.wx[3]}; }
+
+  function draw(){
+    var P=params(), img=octx.createImageData(GW,GH), d=img.data, vals=new Float64Array(GW*GH), mx=0;
+    for(var j=0;j<GH;j++) for(var i=0;i<GW;i++){
+      var w=toW((i+.5)/GW*CW,(j+.5)/GH*CH), c=conc(w[0],w[1],state.sx,state.sy,P.Q,P.u,P.wd,P.H);
+      vals[j*GW+i]=c; if(c>mx) mx=c;
+    }
+    var lo=Math.log10(mx)-4;
+    for(var k=0;k<vals.length;k++){
+      var c=vals[k], o=k*4;
+      if(c<=0 || Math.log10(c)<lo){ d[o]=12;d[o+1]=16;d[o+2]=24;d[o+3]=255; continue; }
+      var t=(Math.log10(c)-lo)/4, col=turbo(0.08+0.92*t);
+      d[o]=col[0]; d[o+1]=col[1]; d[o+2]=col[2]; d[o+3]=255;
+    }
+    octx.putImageData(img,0,0);
+    ctx.imageSmoothingEnabled=true; ctx.drawImage(off,0,0,CW,CH);
+    // grid
+    ctx.strokeStyle='rgba(255,255,255,.07)'; ctx.lineWidth=1; ctx.font='20px ui-monospace,Menlo,monospace'; ctx.fillStyle='rgba(255,255,255,.35)';
+    for(var g=-EXT; g<=EXT; g+=1000){ var a=toPx(g,0); ctx.beginPath(); ctx.moveTo(a[0],0); ctx.lineTo(a[0],CH); ctx.stroke(); if(g>-EXT&&g<EXT) ctx.fillText((g/1000)+' km',a[0]+6,CH-12); }
+    for(var g2=-3000; g2<=3000; g2+=1000){ var b=toPx(0,g2); ctx.beginPath(); ctx.moveTo(0,b[1]); ctx.lineTo(CW,b[1]); ctx.stroke(); }
+    // wind arrow
+    drawWind(P);
+    // source
+    var s=toPx(state.sx,state.sy); star(s[0],s[1],state.mode==='inv'&&state.inv?'rgba(255,255,255,.95)':'#fff');
+    if(state.mode==='inv' && state.inv){
+      state.inv.st.forEach(function(t,i){ var p=toPx(t.x,t.y); ctx.beginPath(); ctx.arc(p[0],p[1],11,0,7); ctx.fillStyle='#0d1117'; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle='#e6edf3'; ctx.stroke(); ctx.fillStyle='#e6edf3'; ctx.font='bold 15px ui-sans-serif,system-ui'; ctx.textAlign='center'; ctx.fillText(i+1,p[0],p[1]+5); ctx.textAlign='left'; });
+      var g0=toPx(state.inv.guess[0],state.inv.guess[1]); cross(g0[0],g0[1],'rgba(255,255,255,.5)',10);
+      var rp=toPx(state.inv.fit[0],state.inv.fit[1]); ring(rp[0],rp[1]);
+    }
+  }
+  function star(x,y,fill){ ctx.save(); ctx.translate(x,y); ctx.beginPath(); for(var i=0;i<10;i++){ var r=i%2?8:20, a=-Math.PI/2+i*Math.PI/5; ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);} ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle='#000'; ctx.stroke(); ctx.restore(); }
+  function cross(x,y,c,r){ ctx.strokeStyle=c; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x-r,y-r); ctx.lineTo(x+r,y+r); ctx.moveTo(x+r,y-r); ctx.lineTo(x-r,y+r); ctx.stroke(); }
+  function ring(x,y){ ctx.strokeStyle='#5ad19a'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(x,y,26,0,7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-38,y); ctx.lineTo(x-16,y); ctx.moveTo(x+16,y); ctx.lineTo(x+38,y); ctx.moveTo(x,y-38); ctx.lineTo(x,y-16); ctx.moveTo(x,y+16); ctx.lineTo(x,y+38); ctx.stroke(); }
+  function drawWind(P){
+    var th=bearing(P.wd), cx=CW-110, cy=110, L=60;
+    ctx.fillStyle='rgba(13,17,23,.85)'; ctx.beginPath(); ctx.arc(cx,cy,82,0,7); ctx.fill(); ctx.strokeStyle='#2a3340'; ctx.lineWidth=2; ctx.stroke();
+    var ex=cx+Math.cos(th)*L, ey=cy-Math.sin(th)*L, sx=cx-Math.cos(th)*L, sy=cy+Math.sin(th)*L;
+    ctx.strokeStyle='#ffb347'; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(ex,ey); ctx.stroke();
+    var a=Math.atan2(ey-sy,ex-sx); ctx.fillStyle='#ffb347'; ctx.beginPath(); ctx.moveTo(ex,ey); ctx.lineTo(ex-22*Math.cos(a-0.45),ey-22*Math.sin(a-0.45)); ctx.lineTo(ex-22*Math.cos(a+0.45),ey-22*Math.sin(a+0.45)); ctx.fill();
+    ctx.fillStyle='#8b98a8'; ctx.font='bold 18px ui-sans-serif,system-ui'; ctx.textAlign='center'; ctx.fillText('N',cx,cy-58); ctx.textAlign='left';
+  }
+
+  // ---------- inverse lab ----------
+  function runInverse(){
+    var P=params(), seed=(+document.getElementById('seed').value|0), n=+document.getElementById('n').value, np=+document.getElementById('noise').value;
+    var R=rng(seed+1), th=bearing(P.wd), st=[];
+    for(var i=0;i<n;i++){
+      var dw=200+R()*2800, cw=(R()*2.6-1.3)*sigY(dw);
+      var x=state.sx+dw*Math.cos(th)-cw*Math.sin(th), y=state.sy+dw*Math.sin(th)+cw*Math.cos(th);
+      var ct=conc(x,y,state.sx,state.sy,P.Q,P.u,P.wd,P.H), co=Math.max(0,ct+R.normal()*(np/100)*Math.max(ct,1e-12));
+      st.push({x:x,y:y,c:co,ct:ct});
+    }
+    var g=initialGuess(st,P.wd), fit=lm([g[0],g[1],10],st,P.u,P.wd,P.H);
+    state.inv={st:st,guess:g,fit:fit.p,cost:fit.cost,iters:fit.iters};
+    draw(); report();
+  }
+  function fmt(v){ return v===0?'0':(Math.abs(v)<1e-3? v.toExponential(2): v.toFixed(3)); }
+  function report(){
+    var o=document.getElementById('out');
+    if(state.mode!=='inv'||!state.inv){ o.innerHTML=''; return; }
+    var P=params(), I=state.inv, err=Math.hypot(I.fit[0]-state.sx,I.fit[1]-state.sy), qe=(I.fit[2]-P.Q)/P.Q*100;
+    var rows=I.st.map(function(s,i){ var m=conc(s.x,s.y,I.fit[0],I.fit[1],I.fit[2],P.u,P.wd,P.H); return '<tr><td>Station '+(i+1)+'</td><td>'+Math.round(s.x)+'</td><td>'+Math.round(s.y)+'</td><td>'+fmt(s.c*1e6)+'</td><td>'+fmt(m*1e6)+'</td></tr>'; }).join('');
+    o.innerHTML='<div class="result">'+
+      '<div><small>Location error</small><div class="v" style="color:'+(err<100?'var(--ok)':err<500?'var(--acc)':'var(--bad)')+'">'+Math.round(err)+' m</div><div class="s">true ('+Math.round(state.sx)+', '+Math.round(state.sy)+')</div></div>'+
+      '<div><small>Recovered Q</small><div class="v">'+I.fit[2].toFixed(2)+' g/s</div><div class="s">true '+P.Q.toFixed(1)+' g/s ('+(qe>=0?'+':'')+qe.toFixed(1)+'%)</div></div>'+
+      '<div><small>Recovered at</small><div class="v">'+Math.round(I.fit[0])+', '+Math.round(I.fit[1])+'</div><div class="s">metres east, north</div></div>'+
+      '<div><small>Fit</small><div class="v">'+I.iters+' steps</div><div class="s">log-residual SSE '+I.cost.toExponential(2)+'</div></div>'+
+      '</div><table><thead><tr><th>Station</th><th>East (m)</th><th>North (m)</th><th>Observed (µg/m³)</th><th>Model at fit (µg/m³)</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+      '<p style="color:var(--mute);font-size:13px">White star: true source (hidden from the solver). Grey cross: starting guess. Green crosshair: where the solver landed.</p>';
+  }
+
+  // ---------- UI ----------
+  var q=document.getElementById('q'), h=document.getElementById('h'), citySel=document.getElementById('city'), dateSel=document.getElementById('date');
+  function labels(){
+    document.getElementById('qv').textContent=(+q.value).toFixed(1)+' g/s';
+    document.getElementById('hv').textContent=h.value+' m';
+    document.getElementById('nv').textContent=document.getElementById('n').value;
+    document.getElementById('noisev').textContent=document.getElementById('noise').value+'%';
+  }
+  function setWx(){
+    var rec=byCity[citySel.value].filter(function(r){return r[1]===dateSel.value;})[0]; state.wx=rec;
+    document.getElementById('wxU').textContent=rec[2].toFixed(1)+' m/s';
+    document.getElementById('wxD').textContent=rec[3]+'°';
+    document.getElementById('wxT').textContent=rec[4].toFixed(1)+' °C';
+    document.getElementById('wxP').textContent=rec[5]+' mb';
+  }
+  function refresh(){ labels(); if(state.mode==='inv'&&state.inv) runInverse(); else draw(); }
+  function fillDates(){ dateSel.innerHTML=byCity[citySel.value].map(function(r){return '<option>'+r[1]+'</option>';}).join(''); }
+  citySel.onchange=function(){ fillDates(); setWx(); state.inv=null; refresh(); report(); };
+  dateSel.onchange=function(){ setWx(); state.inv=null; refresh(); report(); };
+  [q,h].forEach(function(el){ el.oninput=function(){ labels(); draw(); }; el.onchange=refresh; });
+  ['n','noise'].forEach(function(id){ document.getElementById(id).oninput=labels; });
+  document.getElementById('solve').onclick=runInverse;
+  document.getElementById('tabSim').onclick=function(){ state.mode='sim'; this.classList.add('on'); document.getElementById('tabInv').classList.remove('on'); document.getElementById('invCtl').classList.add('hide'); draw(); report(); };
+  document.getElementById('tabInv').onclick=function(){ state.mode='inv'; this.classList.add('on'); document.getElementById('tabSim').classList.remove('on'); document.getElementById('invCtl').classList.remove('hide'); runInverse(); };
+  cv.addEventListener('click',function(e){
+    var r=cv.getBoundingClientRect(), w=toW((e.clientX-r.left)/r.width*CW,(e.clientY-r.top)/r.height*CH);
+    state.sx=w[0]; state.sy=w[1]; if(state.mode==='inv') runInverse(); else draw();
+  });
+
+  fetch('weather.json').then(function(r){return r.json();}).then(function(data){
+    W=data; W.forEach(function(r){ (byCity[r[0]]=byCity[r[0]]||[]).push(r); });
+    var cities=Object.keys(byCity).sort();
+    citySel.innerHTML=cities.map(function(c){return '<option'+(c==='Ranchi'?' selected':'')+'>'+c+'</option>';}).join('');
+    fillDates(); setWx(); labels();
+    // start the source upwind of centre so the plume crosses the map
+    var th=bearing(state.wx[3]); state.sx=-Math.cos(th)*2400; state.sy=-Math.sin(th)*2400*0.8;
+    draw();
+  });
+})();
+</script>
+</body>
+</html>
