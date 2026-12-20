@@ -1,4 +1,4 @@
-"""Insert the 3D hero (page/hero.html) at the top of docs/index.html.
+"""Insert the header scene (page/hero.html) at the top of docs/index.html.
 
 Weather for the hero comes from docs/weather.json: the latest record for a few cities.
 Everything else (plume, stations, solver) is computed in the browser with the same
@@ -20,9 +20,9 @@ def main():
         pick.append(rows[-1])
     block = (ROOT / "page/hero.html").read_text().replace("__WX__", json.dumps(pick))
     idx = ROOT / "docs/index.html"
-    s = re.sub(r"\n?<!--HERO3D-->.*?<!--/HERO3D-->\n?", "\n", idx.read_text(), flags=re.S)
+    s = re.sub(r"\n?<!--HEADER-->.*?<!--/HEADER-->\n?", "\n", idx.read_text(), flags=re.S)
     j = s.index(">", s.index("<body")) + 1
-    idx.write_text(s[:j] + "\n<!--HERO3D-->\n" + block + "\n<!--/HERO3D-->\n" + s[j:])
+    idx.write_text(s[:j] + "\n<!--HEADER-->\n" + block + "\n<!--/HEADER-->\n" + s[j:])
     print("hero inserted", [p[:2] for p in pick])
 
 
