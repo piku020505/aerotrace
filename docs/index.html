@@ -60,6 +60,308 @@
 </style>
 </head>
 <body>
+<!--HERO3D-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+#ae-hero{position:relative;height:100vh;min-height:660px;background:#120f26;overflow:hidden;color:#efeaf7;font-family:Sora,ui-sans-serif,system-ui,sans-serif}
+#ae-hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border:0;border-radius:0;background:none;cursor:default}
+#ae-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(18,15,38,.94) 0,rgba(18,15,38,.7) 30%,rgba(18,15,38,0) 52%)}
+#ae-hero .ae-copy{position:absolute;z-index:2;left:5vw;top:50%;transform:translateY(-50%);max-width:470px}
+#ae-hero .ae-k{font:700 11.5px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.18em;color:#ffb347;text-transform:uppercase}
+#ae-hero h1{font:700 clamp(34px,4.4vw,60px)/1.04 Sora,sans-serif;margin:14px 0 14px;letter-spacing:-.025em;color:#fff}
+#ae-hero h1 em{font-style:normal;background:linear-gradient(90deg,#ffb347,#ff6f91);-webkit-background-clip:text;background-clip:text;color:transparent}
+#ae-hero p{color:#bdb4d3;margin:0 0 14px;font-size:15.5px;line-height:1.6}
+#ae-hero .ae-cities{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+#ae-hero .ae-cities button{font:600 12.5px Sora,sans-serif;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);color:#efeaf7;padding:7px 12px;border-radius:999px;cursor:pointer}
+#ae-hero .ae-cities button.on{background:#ffb347;border-color:#ffb347;color:#2a1600}
+#ae-hero .ae-wx{font:500 12px "JetBrains Mono",monospace;color:#9d93b8;margin-bottom:14px}
+#ae-hero .ae-read{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#ae-hero .ae-read div{border:1px solid rgba(255,255,255,.14);background:rgba(18,15,38,.55);border-radius:12px;padding:11px 12px}
+#ae-hero .ae-read b{display:block;font:700 22px/1.1 "JetBrains Mono",monospace;color:#fff}
+#ae-hero .ae-read .g b{color:#6ff0c0}
+#ae-hero .ae-read span{display:block;font-size:11.5px;color:#9d93b8;margin-top:4px;line-height:1.35}
+#ae-hero .ae-again{margin-top:12px;font:600 13px Sora,sans-serif;background:none;border:1px solid #6ff0c0;color:#6ff0c0;padding:8px 14px;border-radius:999px;cursor:pointer}
+#ae-hero .ae-note{font-size:11.5px;color:#857ba0;margin-top:12px;line-height:1.5}
+#ae-hero .ae-down{position:absolute;z-index:2;left:50%;bottom:18px;transform:translateX(-50%);font:500 12px "JetBrains Mono",monospace;color:#9d93b8;text-decoration:none}
+#ae-hero .ae-tag{position:absolute;z-index:2;transform:translate(-50%,-100%);font:700 10.5px "JetBrains Mono",monospace;color:#efeaf7;white-space:nowrap;pointer-events:none;text-shadow:0 0 6px #000,0 0 2px #000;text-align:center;line-height:1.3}
+#ae-hero .ae-tag i{font-style:normal;color:#ffb347;display:block;font-weight:500}
+#ae-hero .ae-tag.sol{color:#6ff0c0;transform:translate(-50%,6px)}
+#ae-hero .ae-tag.n{color:#9d93b8;transform:translate(-50%,-50%)}
+@media (max-width:860px){#ae-hero{height:auto;min-height:100vh}#ae-hero canvas{height:52vh;position:relative}#ae-hero:after{display:none}#ae-hero .ae-copy{position:relative;top:auto;left:auto;transform:none;max-width:none;padding:6px 18px 54px}#ae-hero .ae-tag.st{display:none}#ae-hero h1{font-size:31px}#ae-hero .ae-read b{font-size:18px}}
+@media (prefers-reduced-motion:reduce){#ae-hero .ae-again{display:none}}
+</style>
+<section id="ae-hero" aria-label="AeroTrace overview">
+  <canvas id="ae-c" aria-hidden="true"></canvas>
+  <div id="ae-tags" aria-hidden="true"></div>
+  <div class="ae-copy">
+    <div class="ae-k">AeroTrace · plume forensics</div>
+    <h1>Six sensors smell gas. <em>Which chimney is it?</em></h1>
+    <p>A 3D Gaussian plume driven by real weather, and a solver that starts with only the sensor readings and works back to where the gas came from and how fast it is leaking. Pick a city and watch it search.</p>
+    <div class="ae-cities" id="ae-cities"></div>
+    <div class="ae-wx" id="ae-wx"></div>
+    <div class="ae-read">
+      <div class="g"><b id="ae-err">–</b><span>off the real stack</span></div>
+      <div><b id="ae-q">–</b><span id="ae-qs">recovered leak rate</span></div>
+      <div><b id="ae-it">–</b><span>solver moves to get there</span></div>
+    </div>
+    <button class="ae-again" id="ae-again" type="button">Move the sensors and search again</button>
+    <div class="ae-note">Release of 15 g/s from a 25 m stack, 6 sensors with 10% noise: the same defaults as the explorer below. The solver never sees the stack. Heights are drawn 8× taller so the plume is visible.</div>
+  </div>
+  <a class="ae-down" href="#ae-rest">↓ change the leak, the date and the sensors yourself</a>
+</section>
+<div id="ae-rest"></div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const WX = [["Ranchi", "2026-07-18", 1.11, 105, 24.1, 1007], ["Mumbai", "2026-07-18", 4.69, 235, 26.3, 1008], ["New Delhi", "2026-07-18", 4.31, 112, 34.4, 1001], ["Kolkata", "2026-07-18", 5.61, 165, 28.1, 1003], ["Chennai", "2026-07-18", 2.69, 189, 30.4, 1007]];
+const Q = 15, H = 25, NST = 6, NOISE = 10, VE = 8, S = 1/100;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- same physics as the explorer (port of src/physics.py) ----
+const sigY = x => { x = Math.max(x,1e-6); return 0.08*x*Math.pow(1+0.0001*x,-0.5); };
+const sigZ = x => { x = Math.max(x,1e-6); return 0.06*x*Math.pow(1+0.0015*x,-0.5); };
+const bearing = wd => ((90-((wd+180)%360))%360+360)%360*Math.PI/180;
+function conc(xw,yw,x0,y0,q,u,wd,h,z=1.5){
+  const th=bearing(wd), dx=xw-x0, dy=yw-y0, xd=dx*Math.cos(th)+dy*Math.sin(th);
+  if (xd<=0) return 0;
+  const yc=-dx*Math.sin(th)+dy*Math.cos(th), ue=Math.max(u,.5), sy=sigY(xd), sz=sigZ(xd);
+  const v=Math.exp(-((z-h)**2)/(2*sz*sz))+Math.exp(-((z+h)**2)/(2*sz*sz));
+  return q/(2*Math.PI*ue*sy*sz)*Math.exp(-(yc*yc)/(2*sy*sy))*v;
+}
+function rng(seed){ let a=seed>>>0; const r=()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+  r.normal=()=>{ let u=0,v=0; while(!u)u=r(); while(!v)v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }; return r; }
+const FLOOR=1e-15;
+const resid=(p,st,u,wd)=>st.map(s=>Math.log(conc(s.x,s.y,p[0],p[1],Math.max(p[2],1e-9),u,wd,H)+FLOOR)-Math.log(s.c+FLOOR));
+const sse=r=>r.reduce((a,v)=>a+v*v,0);
+function solve3(A,b){ const M=A.map((r,i)=>r.concat([b[i]]));
+  for(let c=0;c<3;c++){ let p=c; for(let r=c+1;r<3;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r; [M[c],M[p]]=[M[p],M[c]];
+    if(Math.abs(M[c][c])<1e-300) return null; for(let r=c+1;r<3;r++){ const f=M[r][c]/M[c][c]; for(let k=c;k<4;k++) M[r][k]-=f*M[c][k]; } }
+  const x=[0,0,0]; for(let i=2;i>=0;i--){ let s=M[i][3]; for(let j=i+1;j<3;j++) s-=M[i][j]*x[j]; x[i]=s/M[i][i]; } return x; }
+function lm(p,st,u,wd){
+  let lam=1e-3, r=resid(p,st,u,wd), cost=sse(r), it=0; const path=[p.slice()];
+  for(it=0;it<400;it++){
+    const h=[Math.max(1,Math.abs(p[0])*1e-4),Math.max(1,Math.abs(p[1])*1e-4),Math.max(1e-4,Math.abs(p[2])*1e-4)], J=[];
+    for(let k=0;k<3;k++){ const q=p.slice(); q[k]+=h[k]; const rk=resid(q,st,u,wd); J.push(rk.map((v,i)=>(v-r[i])/h[k])); }
+    const A=[[0,0,0],[0,0,0],[0,0,0]], g=[0,0,0];
+    for(let a=0;a<3;a++){ for(let b=0;b<3;b++){ let s=0; for(let i=0;i<r.length;i++) s+=J[a][i]*J[b][i]; A[a][b]=s; }
+      let sg=0; for(let i=0;i<r.length;i++) sg+=J[a][i]*r[i]; g[a]=-sg; }
+    let improved=false;
+    for(let tries=0;tries<12;tries++){
+      const Ad=A.map((row,i)=>row.map((v,j)=>i===j?v*(1+lam)+1e-12:v)), d=solve3(Ad,g); if(!d){ lam*=10; continue; }
+      const pn=[p[0]+d[0],p[1]+d[1],Math.max(p[2]+d[2],1e-6)], rn=resid(pn,st,u,wd), cn=sse(rn);
+      if(cn<cost){ const dc=cost-cn; p=pn; r=rn; cost=cn; lam=Math.max(lam/10,1e-9); improved=true; path.push(p.slice()); if(dc<1e-12*(1+cost)) it=999; break; }
+      lam*=10;
+    }
+    if(!improved) break;
+  }
+  return {p, path, iters:Math.min(it,400)};
+}
+function initialGuess(st,wd){
+  let sw=0,cx=0,cy=0; st.forEach(s=>{ const w=Math.max(s.c,1e-9); sw+=w; cx+=w*s.x; cy+=w*s.y; }); cx/=sw; cy/=sw;
+  const mx=st.reduce((a,s)=>a+s.x,0)/st.length, my=st.reduce((a,s)=>a+s.y,0)/st.length;
+  const sdx=Math.sqrt(st.reduce((a,s)=>a+(s.x-mx)**2,0)/st.length), sdy=Math.sqrt(st.reduce((a,s)=>a+(s.y-my)**2,0)/st.length);
+  const th=wd*Math.PI/180, off=Math.max(200,0.25*Math.hypot(sdx+1,sdy+1)*4);
+  return [cx+Math.sin(th)*off, cy+Math.cos(th)*off];
+}
+
+// ---- scene ----
+const cv=document.getElementById('ae-c'), hero=document.getElementById('ae-hero'), tagsEl=document.getElementById('ae-tags');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x2b1c40,45,105);
+const cam=new THREE.PerspectiveCamera(42,1,.5,400);
+
+// sky dome: indigo above, dusty amber at the horizon
+const sky=new THREE.Mesh(new THREE.SphereGeometry(200,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,fog:false,depthWrite:false,
+  vertexShader:'varying vec3 vp;void main(){vp=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec3 vp;void main(){float h=clamp(vp.y,-.2,1.);vec3 hz=vec3(.66,.33,.32),mid=vec3(.33,.17,.38),top=vec3(.07,.06,.16);vec3 c=mix(hz,mid,smoothstep(-.02,.14,h));c=mix(c,top,smoothstep(.14,.6,h));gl_FragColor=vec4(c,1.);}'}));
+scene.add(sky);
+scene.add(new THREE.HemisphereLight(0x8a7bc0,0x2a1a22,.9));
+const sun=new THREE.DirectionalLight(0xffb487,1.4); sun.position.set(-40,18,-30); scene.add(sun);
+
+const world=new THREE.Group(); scene.add(world);
+const W=(x,y,h=0)=>new THREE.Vector3(x*S,h,-y*S);   // metres east/north -> scene
+
+// ground: a disc with a faint 1 km grid
+const ground=new THREE.Mesh(new THREE.CircleGeometry(44,96),new THREE.MeshStandardMaterial({color:0x2a2140,roughness:1}));
+ground.rotation.x=-Math.PI/2; world.add(ground);
+const grid=new THREE.Group(); const gm=new THREE.LineBasicMaterial({color:0x6a5a90,transparent:true,opacity:.25});
+for(let g=-4000;g<=4000;g+=1000){ const L=Math.sqrt(Math.max(0,4400**2-g*g));
+  grid.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([W(g,-L,.02),W(g,L,.02)]),gm));
+  grid.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([W(-L,g,.02),W(L,g,.02)]),gm)); }
+world.add(grid);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(44,.12,6,160),new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.5}));
+rim.rotation.x=Math.PI/2; world.add(rim);
+
+// a scattered town for scale
+const town=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8}),260);
+{ const R=rng(7), m=new THREE.Matrix4(), c=new THREE.Color(); let n=0;
+  while(n<260){ const a=R()*Math.PI*2, d=Math.sqrt(R())*4100, x=Math.cos(a)*d, y=Math.sin(a)*d;
+    const w=.3+R()*.5, hh=.2+R()*R()*1.4; m.compose(W(x,y,hh/2),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),R()*3),new THREE.Vector3(w,hh,w*(.6+R()*.8)));
+    town.setMatrixAt(n,m); town.setColorAt(n,c.setHSL(.72+R()*.08,.18,.2+R()*.12)); n++; } }
+world.add(town);
+
+// the stack (placed once we know the wind)
+const stack=new THREE.Group();
+const stackH=H*VE*S;
+stack.add(new THREE.Mesh(new THREE.CylinderGeometry(.28,.42,stackH,16),new THREE.MeshStandardMaterial({color:0xcfc6dd,roughness:.6})));
+stack.children[0].position.y=stackH/2;
+for(let i=0;i<3;i++){ const b=new THREE.Mesh(new THREE.CylinderGeometry(.31-.03*i,.31-.03*i,.12,16),new THREE.MeshBasicMaterial({color:0xd33c3c})); b.position.y=stackH*(.35+.25*i); stack.add(b); }
+const plant=new THREE.Mesh(new THREE.BoxGeometry(2.4,.9,1.6),new THREE.MeshStandardMaterial({color:0x5c4f78,roughness:.8})); plant.position.set(-1.6,.45,0); stack.add(plant);
+const beaconLight=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),new THREE.MeshBasicMaterial({color:0xff3b3b})); beaconLight.position.y=stackH+.15; stack.add(beaconLight);
+world.add(stack);
+
+// plume: particles that follow the Gaussian plume spread
+const NP=reduce?3500:7000, XMAX=4200;
+const pos=new Float32Array(NP*3), col=new Float32Array(NP*3), siz=new Float32Array(NP);
+const age=new Float32Array(NP), nY=new Float32Array(NP), nZ=new Float32Array(NP);
+{ const R=rng(3); for(let i=0;i<NP;i++){ age[i]=R(); nY[i]=R.normal(); nZ[i]=R.normal(); } }
+const pg=new THREE.BufferGeometry();
+pg.setAttribute('position',new THREE.BufferAttribute(pos,3)); pg.setAttribute('color',new THREE.BufferAttribute(col,3)); pg.setAttribute('size',new THREE.BufferAttribute(siz,1));
+const pm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{px:{value:1}},
+  vertexShader:'attribute float size;attribute vec3 color;varying vec3 vc;uniform float px;void main(){vc=color;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=min(size*px*90./-mv.z,60.);gl_Position=projectionMatrix*mv;}',
+  fragmentShader:'varying vec3 vc;void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,0.,length(d));gl_FragColor=vec4(vc*a,a);}'});
+const plume=new THREE.Points(pg,pm); plume.frustumCulled=false;
+const plumeG=new THREE.Group(); plumeG.add(plume); world.add(plumeG);
+const cHot=new THREE.Color(0xffc46b), cMid=new THREE.Color(0xff6f91), cFar=new THREE.Color(0x8f7bd6), tmp=new THREE.Color();
+function placePlume(){
+  for(let i=0;i<NP;i++){
+    const xd=XMAX*age[i]**1.6+1, sy=sigY(xd), sz=sigZ(xd);
+    let z=H+nZ[i]*sz; if(z<0) z=-z;
+    pos[i*3]=xd*S; pos[i*3+1]=z*VE*S; pos[i*3+2]=-nY[i]*sy*S;
+    const t=age[i]; tmp.copy(cHot).lerp(cMid,Math.min(1,t*2.2)); if(t>.45) tmp.lerp(cFar,Math.min(1,(t-.45)*1.8));
+    const fade=(1-t)**1.2*(t<.03?t/.03:1)*1.1;
+    col[i*3]=tmp.r*fade; col[i*3+1]=tmp.g*fade; col[i*3+2]=tmp.b*fade;
+    siz[i]=1.1+Math.sqrt(sy)*.12;
+  }
+  pg.attributes.position.needsUpdate=true; pg.attributes.color.needsUpdate=true; pg.attributes.size.needsUpdate=true;
+}
+
+// sensors, solver beacon, trail, found ring
+const stG=new THREE.Group(); world.add(stG);
+const solver=new THREE.Group();
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.5,14,16,1,true),new THREE.MeshBasicMaterial({color:0x6ff0c0,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+beam.position.y=7; solver.add(beam);
+const orb=new THREE.Mesh(new THREE.SphereGeometry(.35,16,12),new THREE.MeshBasicMaterial({color:0x6ff0c0})); orb.position.y=.4; solver.add(orb);
+world.add(solver);
+const found=new THREE.Mesh(new THREE.TorusGeometry(1.4,.07,8,64),new THREE.MeshBasicMaterial({color:0x6ff0c0,transparent:true,opacity:0}));
+found.rotation.x=Math.PI/2; world.add(found);
+let trail=null;
+
+// tags
+function tag(cls,html){ const d=document.createElement('div'); d.className='ae-tag '+cls; d.innerHTML=html; tagsEl.appendChild(d); return d; }
+const tStack=tag('','The real stack<i>hidden from the solver</i>'), tSol=tag('sol','solver'), tN=tag('n','N');
+let tSt=[];
+
+// ---- state ----
+let ci=0, seed=42, run=null, th=0, targetRot=0, src=[0,0];
+const fmtUg=v=>v>=100?v.toFixed(0):v>=1?v.toFixed(1):v.toFixed(2);
+const cityBox=document.getElementById('ae-cities');
+WX.forEach((w,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=w[0]; b.onclick=()=>{ ci=i; seed=42; setup(); }; cityBox.appendChild(b); });
+document.getElementById('ae-again').onclick=()=>{ seed++; setup(); };
+
+function setup(){
+  const w=WX[ci], u=w[2], wd=w[3];
+  [...cityBox.children].forEach((b,i)=>b.classList.toggle('on',i===ci));
+  const d=new Date(w[1]+'T00:00:00');
+  document.getElementById('ae-wx').textContent=`${d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · wind ${u.toFixed(1)} m/s from ${wd}° · ${w[4].toFixed(1)} °C`;
+  th=bearing(wd); src=[-Math.cos(th)*2400,-Math.sin(th)*2400];
+  targetRot=-th;
+  stack.position.copy(W(src[0],src[1]));
+  plumeG.position.copy(W(src[0],src[1])); plumeG.rotation.y=th;
+  // sensors: same placement rule as the explorer
+  const R=rng(seed+1), st=[];
+  for(let i=0;i<NST;i++){ const dw=200+R()*2800, cw=(R()*2.6-1.3)*sigY(dw);
+    const x=src[0]+dw*Math.cos(th)-cw*Math.sin(th), y=src[1]+dw*Math.sin(th)+cw*Math.cos(th);
+    const ct=conc(x,y,src[0],src[1],Q,u,wd,H), co=Math.max(0,ct+R.normal()*(NOISE/100)*Math.max(ct,1e-12));
+    st.push({x,y,c:co}); }
+  while(stG.children.length) stG.remove(stG.children[0]);
+  tSt.forEach(t=>t.remove()); tSt=[];
+  const logs=st.map(s=>Math.log10(Math.max(s.c,1e-12))), lo=Math.min(...logs)-.3, hi=Math.max(...logs);
+  st.forEach((s,i)=>{ const g=new THREE.Group(); g.position.copy(W(s.x,s.y));
+    const k=(logs[i]-lo)/(hi-lo||1), hgt=1+k*7;
+    const mast=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,hgt,8),new THREE.MeshBasicMaterial({color:0xefeaf7})); mast.position.y=hgt/2; g.add(mast);
+    const glow=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,hgt,16,1,true),new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL(.08-.08*k,.95,.55),transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})); glow.position.y=hgt/2; g.add(glow);
+    const cap=new THREE.Mesh(new THREE.SphereGeometry(.22,12,8),new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL(.08-.08*k,1,.62)})); cap.position.y=hgt; g.add(cap);
+    const base=new THREE.Mesh(new THREE.RingGeometry(.5,.62,24),new THREE.MeshBasicMaterial({color:0xefeaf7,side:THREE.DoubleSide})); base.rotation.x=-Math.PI/2; base.position.y=.03; g.add(base);
+    g.userData.top=hgt+.35; stG.add(g);
+    tSt.push(tag('st',`S${i+1}<i>${fmtUg(s.c*1e6)} µg/m³</i>`)); });
+  const g0=initialGuess(st,wd), fit=lm([g0[0],g0[1],10],st,u,wd);
+  const err=Math.hypot(fit.p[0]-src[0],fit.p[1]-src[1]);
+  if(trail){ world.remove(trail); trail.geometry.dispose(); }
+  const pts=fit.path.map(p=>W(p[0],p[1],.12));
+  trail=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:0x6ff0c0,dashSize:.5,gapSize:.35,transparent:true,opacity:.8}));
+  trail.computeLineDistances(); trail.geometry.setDrawRange(0,1); world.add(trail);
+  found.position.copy(W(fit.p[0],fit.p[1],.08)); found.material.opacity=0;
+  run={path:fit.path, pts, t0:performance.now(), dur:reduce?0:Math.min(5200,900+fit.path.length*260), err, q:fit.p[2], iters:fit.path.length-1, done:false};
+  ['ae-err','ae-q','ae-it'].forEach(id=>document.getElementById(id).textContent='…');
+  document.getElementById('ae-qs').textContent='recovered leak rate';
+}
+
+function finish(){
+  run.done=true;
+  document.getElementById('ae-err').textContent=Math.round(run.err).toLocaleString('en-IN')+' m';
+  document.getElementById('ae-q').textContent=run.q.toFixed(1)+' g/s';
+  document.getElementById('ae-qs').textContent='recovered leak rate (true 15 g/s)';
+  document.getElementById('ae-it').textContent=run.iters;
+}
+
+// ---- layout + loop ----
+let mobile=false;
+function size(){
+  const w=cv.clientWidth, h=cv.clientHeight; mobile=innerWidth<=860;
+  renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); pm.uniforms.px.value=h/700*renderer.getPixelRatio();
+}
+addEventListener('resize',size);
+let rot=null, last=performance.now(), visible=true;
+new IntersectionObserver(e=>{ visible=e[0].isIntersecting; },{threshold:0}).observe(hero);
+const v=new THREE.Vector3();
+function place(el,p){ v.copy(p).project(cam); if(v.z>1||Math.abs(v.x)>1.05||Math.abs(v.y)>1.05){ el.style.display='none'; return; }
+  el.style.display=''; el.style.left=((v.x+1)/2*cv.clientWidth+cv.offsetLeft)+'px'; el.style.top=((1-v.y)/2*cv.clientHeight+cv.offsetTop)+'px'; }
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(rot===null) rot=targetRot;
+  let dr=targetRot-rot; dr=Math.atan2(Math.sin(dr),Math.cos(dr)); rot+=dr*Math.min(1,dt*2.5);
+  world.rotation.y=rot+(reduce?0:Math.sin(now/9000)*.06);
+  // plume drift: speed follows the city's wind
+  const u=Math.max(WX[ci][2],.5), step=reduce?0:dt*u*90/XMAX;
+  for(let i=0;i<NP;i++){ age[i]+=step*(1.2-age[i]*.6); if(age[i]>=1){ age[i]-=1; } }
+  placePlume();
+  beaconLight.material.color.setHex((now/700|0)%2?0xff3b3b:0x5a1010);
+  // solver walk
+  if(run){ const k=run.dur?Math.min(1,(now-run.t0)/run.dur):1, n=run.pts.length-1, f=k*n, i=Math.min(n-1,Math.floor(f)), e=f-i;
+    const a=run.pts[Math.max(0,i)], b=run.pts[Math.min(n,i+1)], s=e*e*(3-2*e);
+    solver.position.set(a.x+(b.x-a.x)*s,0,a.z+(b.z-a.z)*s);
+    if(n===0) solver.position.copy(run.pts[0]).setY(0);
+    trail.geometry.setDrawRange(0,Math.min(n+1,i+2));
+    if(k>=1&&!run.done) finish();
+    found.material.opacity+=((run.done?.9:0)-found.material.opacity)*Math.min(1,dt*4);
+    found.scale.setScalar(1+(run.done?Math.sin(now/400)*.08:0));
+    beam.material.opacity=run.done?.16:.22+Math.sin(now/120)*.08; }
+  // camera
+  const P=mobile?new THREE.Vector3(-8,52,54):new THREE.Vector3(-6,38,46), T=mobile?new THREE.Vector3(-10,0,-4):new THREE.Vector3(-24,-2,-6);
+  cam.position.copy(P); cam.lookAt(T);
+  renderer.render(scene,cam);
+  world.updateMatrixWorld();
+  place(tStack,stack.localToWorld(new THREE.Vector3(0,stackH+1.1,0)));
+  place(tSol,solver.localToWorld(new THREE.Vector3(0,-.2,0)));
+  place(tN,world.localToWorld(W(0,4700)));
+  stG.children.forEach((g,i)=>place(tSt[i],g.localToWorld(new THREE.Vector3(0,g.userData.top,0))));
+}
+function loop(now){ if(visible) frame(now); requestAnimationFrame(loop); }
+size(); setup(); placePlume();
+window.__aeFrame=t=>frame(t);
+requestAnimationFrame(loop);
+</script>
+
+<!--/HERO3D-->
+
+
+
+
+
 <header>
   <div class="kicker">AeroTrace · plume forensics</div>
   <h1>Something is leaking gas. Where is it, and how much?</h1>
@@ -188,7 +490,7 @@
     return x;
   }
   function lm(p,st,u,wd,H){
-    var lam=1e-3, r=resid(p,st,u,wd,H), cost=sse(r), it=0;
+    var lam=1e-3, r=resid(p,st,u,wd,H), cost=sse(r), it=0, conv=false;
     for(it=0; it<400; it++){
       var J=[], h=[Math.max(1,Math.abs(p[0])*1e-4),Math.max(1,Math.abs(p[1])*1e-4),Math.max(1e-4,Math.abs(p[2])*1e-4)];
       for(var k=0;k<3;k++){ var q=p.slice(); q[k]+=h[k]; var rk=resid(q,st,u,wd,H); J.push(rk.map(function(v,i){return (v-r[i])/h[k];})); }
@@ -201,12 +503,12 @@
         var d=solve3(Ad,g); if(!d){ lam*=10; continue; }
         var pn=[p[0]+d[0],p[1]+d[1],Math.max(p[2]+d[2],1e-6)];
         var rn=resid(pn,st,u,wd,H), cn=sse(rn);
-        if(cn<cost){ var dc=cost-cn; p=pn; r=rn; cost=cn; lam=Math.max(lam/10,1e-9); improved=true; if(dc<1e-12*(1+cost)) it=999; break; }
+        if(cn<cost){ var dc=cost-cn; p=pn; r=rn; cost=cn; lam=Math.max(lam/10,1e-9); improved=true; if(dc<1e-12*(1+cost)) conv=true; break; }
         lam*=10;
       }
-      if(!improved) break;
+      if(!improved||conv) break;
     }
-    return {p:p, cost:cost, iters:Math.min(it,400)};
+    return {p:p, cost:cost, iters:conv?it+1:it};
   }
   function initialGuess(st,wd){
     var sw=0,cx=0,cy=0; st.forEach(function(s){ var w=Math.max(s.c,1e-9); sw+=w; cx+=w*s.x; cy+=w*s.y; });
