@@ -51,7 +51,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import { realism } from './vendor/realism.js';
+import { lighting } from './vendor/lighting.js';
 const WX = __WX__;
 const Q = 15, H = 25, NST = 6, NOISE = 10, VE = 8, S = 1/100;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -300,7 +300,7 @@ function frame(now){
   stG.children.forEach((g,i)=>place(tSt[i],g.localToWorld(new THREE.Vector3(0,g.userData.top,0))));
 }
 function loop(now){ if(visible) frame(now); requestAnimationFrame(loop); }
-realism(renderer, scene, sun, {shadowSize:48, shadowFar:160, env:.35, desat:0, grainOpacity:.06});
+lighting(renderer, scene, sun, {shadowSize:48, shadowFar:160, env:.35, desat:0, grainOpacity:.06});
 size(); setup(); placePlume();
 window.__aeFrame=t=>frame(t);
 requestAnimationFrame(loop);

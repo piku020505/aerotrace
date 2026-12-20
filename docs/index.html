@@ -60,7 +60,7 @@
 </style>
 </head>
 <body>
-<!--HERO3D-->
+<!--HEADER-->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -114,7 +114,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import { realism } from './vendor/realism.js';
+import { lighting } from './vendor/lighting.js';
 const WX = [["Ranchi", "2026-07-18", 1.11, 105, 24.1, 1007], ["Mumbai", "2026-07-18", 4.69, 235, 26.3, 1008], ["New Delhi", "2026-07-18", 4.31, 112, 34.4, 1001], ["Kolkata", "2026-07-18", 5.61, 165, 28.1, 1003], ["Chennai", "2026-07-18", 2.69, 189, 30.4, 1007]];
 const Q = 15, H = 25, NST = 6, NOISE = 10, VE = 8, S = 1/100;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -363,13 +363,13 @@ function frame(now){
   stG.children.forEach((g,i)=>place(tSt[i],g.localToWorld(new THREE.Vector3(0,g.userData.top,0))));
 }
 function loop(now){ if(visible) frame(now); requestAnimationFrame(loop); }
-realism(renderer, scene, sun, {shadowSize:48, shadowFar:160, env:.35, desat:0, grainOpacity:.06});
+lighting(renderer, scene, sun, {shadowSize:48, shadowFar:160, env:.35, desat:0, grainOpacity:.06});
 size(); setup(); placePlume();
 window.__aeFrame=t=>frame(t);
 requestAnimationFrame(loop);
 </script>
 
-<!--/HERO3D-->
+<!--/HEADER-->
 
 
 

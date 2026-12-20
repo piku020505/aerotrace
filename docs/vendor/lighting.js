@@ -1,9 +1,8 @@
-// Shared "look real" pass: filmic tone mapping, image-based lighting, soft shadows,
-// calmer colours and a light film grain. Each page keeps its own scene and design.
+// Scene lighting: filmic tone mapping, environment lighting, soft shadows and film grain.
 import * as THREE from 'three';
 import { RoomEnvironment } from './RoomEnvironment.js';
 
-export function realism(renderer, scene, key, o = {}) {
+export function lighting(renderer, scene, key, o = {}) {
   if (!renderer) return () => {};
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
