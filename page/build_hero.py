@@ -1,4 +1,4 @@
-"""Insert the header scene (page/hero.html) at the top of docs/index.html.
+"""Insert the header scene (page/hero.html) at the top of docs/previous.html.
 
 Weather for the hero comes from docs/weather.json: the latest record for a few cities.
 Everything else (plume, stations, solver) is computed in the browser with the same
@@ -19,7 +19,7 @@ def main():
         rows = sorted((r for r in wx if r[0] == c), key=lambda r: r[1])
         pick.append(rows[-1])
     block = (ROOT / "page/hero.html").read_text().replace("__WX__", json.dumps(pick))
-    idx = ROOT / "docs/index.html"
+    idx = ROOT / "docs/previous.html"
     s = re.sub(r"\n?<!--HEADER-->.*?<!--/HEADER-->\n?", "\n", idx.read_text(), flags=re.S)
     j = s.index(">", s.index("<body")) + 1
     idx.write_text(s[:j] + "\n<!--HEADER-->\n" + block + "\n<!--/HEADER-->\n" + s[j:])

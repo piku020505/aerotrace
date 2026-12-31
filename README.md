@@ -1,6 +1,8 @@
 # AeroTrace — Industrial Plume Dispersion & Anomaly Forensic System
 
-**Live demo:** [piku020505.github.io/aerotrace](https://piku020505.github.io/aerotrace/) runs the plume model and the source solver in your browser, with real city weather from the dataset.
+[![WHO?, with a smoke ring as the O](images/cover-2027.jpg)](https://piku020505.github.io/aerotrace/)
+
+**Live demo:** [piku020505.github.io/aerotrace](https://piku020505.github.io/aerotrace/) lets you move a chimney, turn the wind and see if the sensors can find it. The version with real city weather is at [/previous.html](https://piku020505.github.io/aerotrace/previous.html).
 
 **Domain:** Environmental Chemical Engineering × Spatial Data Science
 **Stack:** Python, NumPy/SciPy, Streamlit, Plotly
